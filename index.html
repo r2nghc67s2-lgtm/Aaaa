@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title id="dynamic-title">ALMOGHANI NET | almoghani.net - البث والمنصة التفاعلية</title>
+  <meta name="description" id="dynamic-desc" content="المنصة الرسمية للبث المباشر ومشاركة الشاشة وتغيير الصوت - almoghani.net" />
+  <meta name="keywords" id="dynamic-keywords" content="ALMOGHANI NET, ALMOGHANI LIVE, almoghani.net, بث مباشر, مشاركة الشاشة, تغيير الصوت" />
+  <meta property="og:title" id="dynamic-og-title" content="ALMOGHANI NET | almoghani.net" />
+  <meta property="og:description" id="dynamic-og-desc" content="البوابة الرسمية لموقع almoghani.net والبث المباشر وغرف مشاركة الشاشة والصوت." />
+  <meta property="og:image" id="dynamic-og-image" content="" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
+  <link id="dynamic-favicon" rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📡</text></svg>" />
+
+  <!-- الخطوط العربية -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+  <!-- مكتبات تشغيل البث المباشر -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mpegts.js@latest/dist/mpegts.min.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-main: #07090f;
+      --bg-card: rgba(17, 21, 34, 0.82);
+      --primary: #d4af37;
+      --primary-hover: #f3d06b;
+      --primary-contrast: #090b10;
+      --border-glow: rgba(212, 175, 55, 0.34);
+      --text-main: #f8fafc;
+      --text-sub: #94a3b8;
+      --font-family: 'Cairo', sans-serif;
+      --font-scale: 1;
+      --player-radius: 20px;
+      --player-height: 460px;
+      --ticker-bg: #d4af37;
+      --ticker-text: #090b10;
+      --ticker-speed: 24s;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: var(--font-family);
+    }
+
+    html {
+      font-size: calc(16px * var(--font-scale));
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(212, 175, 55, 0.08), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.06), transparent 42%);
+      color: var(--text-main);
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-glow);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.25s ease;
+    }
+
+    .glass-card:hover {
+      border-color: var(--primary);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+      color: var(--primary-contrast);
+      font-weight: 800;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px var(--border-glow);
+      filter: brightness(1.04);
+    }
+
+    .text-primary-custom { color: var(--primary); }
+    .text-sub-custom { color: var(--text-sub); }
+    .border-glow-custom { border-color: var(--border-glow); }
+
+    /* الشريط المتحرك */
+    .marquee-wrapper {
+      background-color: var(--ticker-bg);
+      color: var(--ticker-text);
+      overflow: hidden;
+      white-space: nowrap;
+      position: relative;
+      z-index: 40;
+    }
+
+    .marquee-content {
+      display: inline-block;
+      padding: 9px 0;
+      font-weight: 800;
+      font-size: 0.85rem;
+      animation: marquee-rtl var(--ticker-speed) linear infinite;
+    }
+
+    .marquee-content.ltr {
+      animation: marquee-ltr var(--ticker-speed) linear infinite;
+    }
+
+    .marquee-wrapper:hover .marquee-content {
+      animation-play-state: paused;
+    }
+
+    @keyframes marquee-rtl {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100vw); }
+    }
+
+    @keyframes marquee-ltr {
+      0% { transform: translateX(100vw); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* مشغل البث */
+    #main-player-wrapper {
+      border-radius: var(--player-radius);
+      transition: all 0.25s ease;
+    }
+
+    #main-player-wrapper.has-frame {
+      border: 2px solid var(--border-glow);
+      box-shadow: 0 0 38px rgba(0, 0, 0, 0.55), 0 0 24px var(--border-glow);
+    }
+
+    .aspect-16-9 { aspect-ratio: 16 / 9; height: auto !important; }
+    .aspect-9-16 { aspect-ratio: 9 / 16; max-width: 420px; margin: 0 auto; height: auto !important; }
+    .aspect-4-3 { aspect-ratio: 4 / 3; height: auto !important; }
+    .aspect-custom { height: var(--player-height); }
+
+    /* قوالب التصميم */
+    body.tpl-sports .sections-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    body.tpl-podcast .player-container { max-width: 780px; margin: 0 auto; }
+    body.tpl-minimal .glass-card { box-shadow: none; backdrop-filter: none; }
+
+    /* شريط التمرير المخصص */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0a0d16; }
+    ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 999px; }
+
+    /* إشعارات Toast */
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 90vw;
+    }
+
+    .toast-msg {
+      background: #111624;
+      color: #f8fafc;
+      border-right: 4px solid var(--primary);
+      padding: 12px 18px;
+      border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+      font-size: 0.85rem;
+      font-weight: 700;
+      animation: toastSlide 0.25s ease forwards;
+    }
+
+    @keyframes toastSlide {
+      from { transform: translateX(-24px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="tpl-cinema">
+
+  <!-- وضع الصيانة -->
+  <div id="maintenance-overlay" class="hidden fixed inset-0 z-[90] bg-[#07090f]/95 backdrop-blur-lg flex flex-col items-center justify-center p-6 text-center">
+    <div class="glass-card max-w-lg w-full p-8 rounded-3xl">
+      <img id="maint-logo" src="" alt="Logo" class="w-20 h-20 mx-auto mb-4 object-cover rounded-2xl hidden" />
+      <div id="maint-default-icon" class="text-5xl mb-4">🛠️</div>
+      <h1 id="maint-title" class="text-2xl md:text-3xl font-black text-primary-custom mb-3">الموقع قيد التجهيز للبث</h1>
+      <p id="maint-desc" class="text-sub-custom text-sm md:text-base leading-relaxed mb-6">نعمل حالياً على تجهيز البث المباشر على almoghani.net. سنعود إليكم قريباً.</p>
+      <button onclick="openAdminModal()" class="text-xs font-bold text-primary-custom underline hover:opacity-80">دخول لوحة الإدارة</button>
+    </div>
+  </div>
+
+  <!-- النافذة المنبثقة للزوار -->
+  <div id="visitor-popup" class="hidden fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card max-w-md w-full rounded-2xl overflow-hidden relative">
+      <button onclick="closeVisitorPopup()" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-rose-600 text-xs font-bold">✕</button>
+      <img id="popup-img" src="" class="w-full h-44 object-cover hidden" />
+      <div class="p-6 text-center">
+        <h3 id="popup-title" class="text-xl font-extrabold text-primary-custom mb-2">تنبيه هام</h3>
+        <p id="popup-text" class="text-sm text-sub-custom mb-5 leading-relaxed"></p>
+        <a id="popup-btn" href="#" class="btn-primary inline-block px-6 py-2.5 rounded-xl text-sm">المتابعة</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- الشريط المتحرك (أعلى الهيدر) -->
+  <div id="ticker-top" class="marquee-wrapper hidden">
+    <div id="ticker-top-text" class="marquee-content"></div>
+  </div>
+
+  <!-- الهيدر -->
+  <header id="site-header" class="w-full z-50 transition-all duration-200 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <a href="https://almoghani.net" class="flex items-center gap-3 min-w-0">
+        <img id="header-logo-img" src="" alt="الشعار" class="hidden object-cover shrink-0" />
+        <div class="truncate">
+          <span id="header-site-name" class="text-lg md:text-2xl font-black tracking-tight text-primary-custom block leading-tight truncate">ALMOGHANI NET</span>
+          <span class="text-[11px] text-sub-custom font-mono block">almoghani.net</span>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div id="header-socials" class="hidden lg:flex items-center gap-2"></div>
+
+        <a id="header-custom-btn" href="https://almoghani.net/live" class="btn-primary px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm whitespace-nowrap">
+          ALMOGHANI LIVE
+        </a>
+
+        <button onclick="openAdminModal()" title="لوحة التحكم" class="p-2.5 rounded-xl glass-card text-xs font-bold flex items-center gap-1.5 hover:scale-[1.02]">
+          <span>⚙️</span>
+          <span class="hidden sm:inline">الإدارة</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- الشريط المتحرك (أسفل الهيدر) -->
+  <div id="ticker-bottom" class="marquee-wrapper hidden">
+    <div id="ticker-bottom-text" class="marquee-content"></div>
+  </div>
+
+  <!-- البنرات: أعلى الموقع -->
+  <div id="banners-top" class="max-w-7xl mx-auto px-4 mt-4 space-y-3"></div>
+
+  <!-- قسم الهيرو -->
+  <section id="hero-section" class="relative overflow-hidden py-10 md:py-14 px-4">
+    <div id="hero-bg-overlay" class="absolute inset-0 bg-cover bg-center opacity-15 pointer-events-none hidden"></div>
+    <div class="max-w-5xl mx-auto text-center relative z-10">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-card text-xs font-bold mb-4">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>البوابة المباشرة — almoghani.net</span>
+      </div>
+      <h1 id="hero-title" class="text-3xl sm:text-4xl md:text-5xl font-black mb-3.5 leading-tight">
+        مرحباً بكم في <span class="text-primary-custom">ALMOGHANI NET</span>
+      </h1>
+      <p id="hero-desc" class="text-sub-custom text-sm sm:text-base md:text-lg max-w-2xl mx-auto mb-6 leading-relaxed">
+        وصول سريع ومباشر إلى البث الحي، غرف مشاركة الشاشة، وأدوات الصوت عبر منصة almoghani.net.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <a id="hero-cta-btn" href="#sections-wrapper" class="btn-primary px-6 py-3 rounded-2xl text-sm">
+          استعراض الأقسام والروابط
+        </a>
+        <a href="#stream-section" class="px-5 py-3 rounded-2xl glass-card text-xs sm:text-sm font-bold hover:border-yellow-500/60">
+          مشغل البث المباشر
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- البنرات: تحت الهيرو -->
+  <div id="banners-under-hero" class="max-w-7xl mx-auto px-4 mb-6 space-y-3"></div>
+
+  <!-- الأقسام والروابط الرئيسية (الـ 6 أقسام المحددة + أي أقسام إضافية) -->
+  <section id="sections-wrapper" class="max-w-7xl mx-auto px-4 py-4">
+    <div class="flex items-center justify-between gap-2 mb-5">
+      <div>
+        <h2 class="text-xl md:text-2xl font-black text-primary-custom">الأقسام والروابط السريعة</h2>
+        <p class="text-xs text-sub-custom">اضغط على أي قسم للانتقال مباشرة إلى الرابط المخصص</p>
+      </div>
+      <span id="sections-count-badge" class="text-xs font-bold px-3 py-1 rounded-full glass-card text-sub-custom">6 أقسام</span>
+    </div>
+    <div id="sections-grid" class="sections-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+  </section>
+
+  <!-- قسم شاشة البث المباشر -->
+  <main id="stream-section" class="max-w-7xl mx-auto px-4 py-10 player-container">
+    <div class="glass-card rounded-2xl p-3.5 mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span id="live-badge" class="px-3 py-1 rounded-lg bg-red-600/20 border border-red-500/40 text-red-400 text-xs font-bold flex items-center gap-2 shrink-0">
+          <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+          مباشر الآن
+        </span>
+        <span id="stream-current-title" class="font-bold text-sm md:text-base truncate">البث المباشر الرئيسي — almoghani.net</span>
+      </div>
+      <div class="flex items-center gap-2 sm:gap-3 text-xs text-sub-custom shrink-0">
+        <span class="flex items-center gap-1.5 bg-white/5 px-3 py-1.5 rounded-lg">
+          👁️ <strong id="viewer-count" class="text-white">1,420</strong> مشاهد
+        </span>
+        <button onclick="toggleFullscreenPlayer()" class="bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg text-white font-bold">⛶ ملء الشاشة</button>
+      </div>
+    </div>
+
+    <div id="main-player-wrapper" class="relative w-full bg-black overflow-hidden has-frame aspect-16-9 flex items-center justify-center">
+      <!-- شاشة الانتظار -->
+      <div id="offline-screen" class="hidden absolute inset-0 z-20 bg-[#090c14] flex flex-col items-center justify-center p-6 text-center">
+        <img id="offline-img" src="" class="max-h-40 rounded-xl mb-4 hidden object-contain" />
+        <div id="offline-icon" class="text-5xl mb-3">📡</div>
+        <h3 id="offline-title" class="text-xl md:text-2xl font-bold text-primary-custom mb-2">البث متوقف حالياً</h3>
+        <p id="offline-desc" class="text-sub-custom text-sm max-w-md">ترقبوا انطلاق البث المباشر قريباً على almoghani.net</p>
+      </div>
+
+      <!-- مشغل الفيديو -->
+      <video id="main-video-player" class="w-full h-full object-contain bg-black" playsinline controls></video>
+
+      <!-- مشغل التضمين -->
+      <iframe id="main-iframe-player" class="hidden w-full h-full border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; microphone; camera; display-capture; fullscreen" allowfullscreen></iframe>
+    </div>
+  </main>
+
+  <!-- البنرات: أسفل البث -->
+  <div id="banners-under-stream" class="max-w-7xl mx-auto px-4 mt-4 space-y-3"></div>
+
+  <!-- الفوتر -->
+  <footer class="border-t border-white/10 mt-14 py-8 px-4 text-center">
+    <div class="max-w-7xl mx-auto flex flex-col items-center gap-4">
+      <div id="footer-socials" class="flex flex-wrap items-center justify-center gap-2.5"></div>
+      <p class="text-xs text-sub-custom">
+        جميع الحقوق محفوظة © <span id="footer-year">2026</span> — <strong class="text-primary-custom">almoghani.net</strong>
+      </p>
+    </div>
+  </footer>
+
+  <!-- الزر العائم -->
+  <a id="floating-btn" href="https://almoghani.net" class="hidden fixed bottom-6 right-6 z-40 btn-primary px-4 py-3 rounded-full shadow-2xl flex items-center gap-2 text-xs sm:text-sm">
+    <span id="floating-btn-icon">💬</span>
+    <span id="floating-btn-text">ALMOGHANI NET</span>
+  </a>
+
+  <!-- حاوية الإشعارات -->
+  <div id="toast-container"></div>
+
+  <!-- ========================================================= -->
+  <!-- نافذة قفل رمز المرور (PIN Lock Modal) -->
+  <!-- ========================================================= -->
+  <div id="pin-modal" class="hidden fixed inset-0 z-[100] bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card max-w-sm w-full p-7 rounded-3xl text-center">
+      <div class="w-14 h-14 rounded-2xl bg-yellow-500/15 text-primary-custom flex items-center justify-center text-2xl mx-auto mb-4">🔐</div>
+      <h2 class="text-xl font-black mb-1">لوحة تحكم الإدارة</h2>
+      <p class="text-xs text-sub-custom mb-5">أدخل رمز المرور (PIN) لإدارة almoghani.net</p>
+      <input type="password" id="pin-input" maxlength="12" placeholder="••••" class="w-full text-center text-2xl tracking-[0.45em] bg-black/60 border border-white/15 rounded-xl py-3 px-4 mb-2.5 focus:outline-none focus:border-yellow-500" />
+      <p class="text-[11px] text-sub-custom mb-4">الرمز الافتراضي: <strong class="text-white">1234</strong></p>
+      <div class="flex gap-2">
+        <button onclick="verifyPin()" class="btn-primary flex-1 py-2.5 rounded-xl text-sm">دخول</button>
+        <button onclick="closePinModal()" class="px-4 py-2.5 rounded-xl bg-white/10 text-sm font-bold hover:bg-white/20">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- لوحة التحكم الإدارية الشاملة -->
+  <!-- ========================================================= -->
+  <div id="admin-panel" class="hidden fixed inset-0 z-[95] bg-[#06080e]/95 backdrop-blur-xl flex flex-col">
+    <!-- شريط علوي -->
+    <div class="border-b border-white/10 px-4 py-3 bg-[#0b0e17] flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="text-xl">🎛️</span>
+        <div>
+          <h2 class="font-black text-base md:text-lg text-primary-custom leading-none">لوحة التحكم الشاملة — almoghani.net</h2>
+          <span class="text-[11px] text-sub-custom">تحديث فوري + حفظ محلي + نشر ومشاركة للزوار</span>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="saveAllSettings()" class="btn-primary px-4 py-2 rounded-xl text-xs flex items-center gap-1.5">
+          <span>💾</span> حفظ وتطبيق الكل
+        </button>
+        <button onclick="copyShareableUrl()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1">
+          <span>🔗</span> نسخ رابط المشاركة
+        </button>
+        <button onclick="lockAdminPanel()" class="px-3 py-2 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold hover:bg-rose-500/30">
+          🔒 قفل
+        </button>
+        <button onclick="closeAdminPanel()" class="px-3 py-2 rounded-xl bg-white/10 text-white text-xs font-bold hover:bg-white/20">
+          ✕ إغلاق
+        </button>
+      </div>
+    </div>
+
+    <!-- جسم اللوحة -->
+    <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+      <!-- التبويبات -->
+      <aside class="w-full md:w-64 bg-[#090c14] border-b md:border-b-0 md:border-l border-white/10 p-3 flex md:flex-col gap-1.5 overflow-x-auto shrink-0">
+        <button onclick="switchTab('tab-sections', this)" class="admin-tab-btn active text-right px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap bg-yellow-500/20 text-primary-custom">📂 1. الأقسام والروابط (6 أقسام)</button>
+        <button onclick="switchTab('tab-templates', this)" class="admin-tab-btn text-right px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap text-sub-custom hover:bg-white/5">🎨 2. القوالب والألوان والخطوط</button>
+        <button onclick="switchTab('tab-stream', this)" class="admin-tab-btn text-right px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap text-sub-custom hover:bg-white/5">📺 3. استوديو البث ومختبر الصيغ</button>
+        <button onclick="switchTab('tab-branding', this)" class="admin-tab-btn text-right px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap text-sub-custom hover:bg-white/5">🏷️ 4. الهوية والشعارات و PWA</button>
+        <button onclick="switchTab('tab-layout', this)" class="admin-tab-btn text-right px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap text-sub-custom hover:bg-white/5">🧩 5. الهيدر والهيرو والأزرار</button>
+        <button onclick="switchTab('tab-ticker', this)" class="admin-tab-btn text-right px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap text-sub-custom hover:bg-white/5">📢 6. الشريط المتحرك والتنبيهات</button>
+        <button onclick="switchTab('tab-publish', this)" class="admin-tab-btn text-right px-3.5 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap text-sub-custom hover:bg-white/5">🚀 7. النشر والمشاركة والنسخ الاحتياطي</button>
+      </aside>
+
+      <!-- محتوى التبويبات -->
+      <div class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6 text-xs">
+
+        <!-- التبويب 1: الأقسام والروابط والبنرات والتواصل -->
+        <div id="tab-sections" class="admin-tab-content space-y-6">
+          <div class="glass-card p-5 rounded-2xl space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-black text-primary-custom">إدارة الأقسام والروابط المباشرة</h3>
+                <p class="text-sub-custom">الأقسام الستة مضافة ومفعّلة تلقائياً، ويمكنك تعديل أي عنوان أو رابط أو إضافة أقسام جديدة</p>
+              </div>
+              <button onclick="restoreSixDefaultSections()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 font-bold">↺ استعادة الأقسام الـ 6</button>
+            </div>
+
+            <!-- نموذج إضافة قسم جديد -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 bg-white/5 p-3.5 rounded-2xl border border-white/10">
+              <input type="text" id="new-sec-icon" placeholder="الأيقونة (مثال: 🎙️)" class="bg-black/60 border border-white/15 rounded-xl p-2.5 text-white" />
+              <input type="text" id="new-sec-title" placeholder="اسم القسم أو الزر" class="bg-black/60 border border-white/15 rounded-xl p-2.5 text-white" />
+              <input type="text" id="new-sec-desc" placeholder="وصف مختصر (اختياري)" class="bg-black/60 border border-white/15 rounded-xl p-2.5 text-white" />
+              <input type="text" id="new-sec-url" dir="ltr" placeholder="https://almoghani.net/..." class="bg-black/60 border border-white/15 rounded-xl p-2.5 text-sky-300 font-mono" />
+              <select id="new-sec-target" class="bg-black/60 border border-white/15 rounded-xl p-2.5 text-white">
+                <option value="_blank">نافذة جديدة</option>
+                <option value="_self">نفس الصفحة</option>
+              </select>
+              <button onclick="addSectionItem()" class="btn-primary rounded-xl py-2.5 font-extrabold">+ إضافة قسم</button>
+            </div>
+
+            <!-- قائمة الأقسام الحالية -->
+            <div id="admin-sections-list" class="space-y-3"></div>
+          </div>
+
+          <!-- البنرات الإعلانية -->
+          <div class="glass-card p-5 rounded-2xl space-y-4">
+            <h3 class="text-base font-black text-primary-custom">إدارة البنرات الإعلانية</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 bg-white/5 p-3.5 rounded-2xl border border-white/10">
+              <input type="text" id="new-ban-text" placeholder="نص البنر الترويجي" class="bg-black/60 border border-white/15 rounded-xl p-2.5 text-white" />
+              <input type="text" id="new-ban-img" dir="ltr" placeholder="رابط صورة البنر (اختياري)" class="bg-black/60 border border-white/15 rounded-xl p-2.5 text-white font-mono" />
+              <input type="text" id="new-ban-url" dir="ltr" placeholder="الرابط عند الضغط (https://...)" class="bg-black/60 border border-white/15 rounded-xl p-2.5 text-sky-300 font-mono" />
+              <select id="new-ban-pos" class="bg-black/60 border border-white/15 rounded-xl p-2.5 text-white">
+                <option value="top">أعلى الموقع</option>
+                <option value="under-hero">تحت الهيرو</option>
+                <option value="under-stream">أسفل البث</option>
+              </select>
+              <button onclick="addBannerItem()" class="btn-primary rounded-xl py-2.5 font-extrabold">+ إضافة بنر</button>
+            </div>
+            <div id="admin-banners-list" class="space-y-2"></div>
+          </div>
+
+          <!-- روابط التواصل الاجتماعي -->
+          <div class="glass-card p-5 rounded-2xl space-y-4">
+            <h3 class="text-base font-black text-primary-custom">روابط التواصل الاجتماعي</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-white/5 p-3.5 rounded-2xl border border-white/10">
+              <input type="text" id="new-soc-name" placeholder="اسم المنصة" class="bg-black/60 border border-white/15 rounded-xl p-2.5 text-white" />
+              <input type="text" id="new-soc-icon" placeholder="أيقونة (مثال: 𝕏)" class="bg-black/60 border border-white/15 rounded-xl p-2.5 text-white" />
+              <input type="text" id="new-soc-url" dir="ltr" placeholder="https://..." class="bg-black/60 border border-white/15 rounded-xl p-2.5 text-sky-300 font-mono" />
+              <button onclick="addSocialItem()" class="btn-primary rounded-xl py-2.5 font-extrabold">+ إضافة رابط</button>
+            </div>
+            <div id="admin-socials-list" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <!-- التبويب 2: القوالب والألوان والخطوط -->
+        <div id="tab-templates" class="admin-tab-content hidden space-y-6">
+          <!-- نماذج التصاميم الجاهزة -->
+          <div class="glass-card p-5 rounded-2xl">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-black text-primary-custom">نماذج تصاميم جاهزة للموقع</h3>
+                <p class="text-sub-custom">معاينة مباشرة قبل الحفظ أو الإلغاء</p>
+              </div>
+              <div id="template-preview-actions" class="hidden flex items-center gap-2 bg-yellow-500/15 border border-yellow-500/40 px-3 py-1.5 rounded-xl">
+                <span class="text-yellow-300 font-bold">معاينة التصميم نشطة:</span>
+                <button onclick="confirmTemplatePreview()" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold">✓ حفظ</button>
+                <button onclick="cancelTemplatePreview()" class="px-3 py-1 rounded-lg bg-rose-600 text-white font-bold">✕ إلغاء</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div class="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col justify-between">
+                <div>
+                  <div class="text-2xl mb-2">🎬</div>
+                  <h4 class="font-bold text-sm mb-1">البث السينمائي الفاخر</h4>
+                  <p class="text-[11px] text-sub-custom mb-3">إطار زجاجي داكن وتوهج ذهبي.</p>
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="previewTemplate('tpl-cinema')" class="flex-1 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold">👁️ معاينة</button>
+                  <button onclick="applyAndSaveTemplate('tpl-cinema')" class="flex-1 py-1.5 rounded-lg btn-primary">حفظ</button>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col justify-between">
+                <div>
+                  <div class="text-2xl mb-2">⚡</div>
+                  <h4 class="font-bold text-sm mb-1">شبكة الأقسام السريعة</h4>
+                  <p class="text-[11px] text-sub-custom mb-3">توزيع مرن للأقسام والروابط المباشرة.</p>
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="previewTemplate('tpl-sports')" class="flex-1 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold">👁️ معاينة</button>
+                  <button onclick="applyAndSaveTemplate('tpl-sports')" class="flex-1 py-1.5 rounded-lg btn-primary">حفظ</button>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col justify-between">
+                <div>
+                  <div class="text-2xl mb-2">🎙️</div>
+                  <h4 class="font-bold text-sm mb-1">البودكاست والصوت</h4>
+                  <p class="text-[11px] text-sub-custom mb-3">مشغل ممركز مع إبراز غرف الصوت.</p>
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="previewTemplate('tpl-podcast')" class="flex-1 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold">👁️ معاينة</button>
+                  <button onclick="applyAndSaveTemplate('tpl-podcast')" class="flex-1 py-1.5 rounded-lg btn-primary">حفظ</button>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-white/5 border border-white/10 flex flex-col justify-between">
+                <div>
+                  <div class="text-2xl mb-2">✨</div>
+                  <h4 class="font-bold text-sm mb-1">العصري البسيط</h4>
+                  <p class="text-[11px] text-sub-custom mb-3">سطوح صافية وسريعة الاستجابة.</p>
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="previewTemplate('tpl-minimal')" class="flex-1 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold">👁️ معاينة</button>
+                  <button onclick="applyAndSaveTemplate('tpl-minimal')" class="flex-1 py-1.5 rounded-lg btn-primary">حفظ</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ألوان جاهزة مع حفظ أو إلغاء -->
+          <div class="glass-card p-5 rounded-2xl">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h3 class="text-base font-black text-primary-custom">ألوان جاهزة للتصميم (تغيير فوري)</h3>
+                <p class="text-sub-custom">اضغط على أي لون لتجربته فوراً، ثم اختر حفظ أو إلغاء</p>
+              </div>
+              <div id="color-confirm-bar" class="hidden flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-xl border border-white/20">
+                <span class="font-bold">اعتماد اللون؟</span>
+                <button onclick="savePreviewedColor()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold">💾 حفظ</button>
+                <button onclick="cancelPreviewedColor()" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold">✕ إلغاء</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              <button onclick="previewColorPreset('royal-gold')" class="p-3 rounded-xl bg-[#07090f] border border-[#d4af37]/50 flex items-center gap-2.5 hover:scale-[1.02] transition">
+                <span class="w-6 h-6 rounded-full bg-[#d4af37] shrink-0"></span>
+                <span class="font-bold text-white">الأسود والذهبي</span>
+              </button>
+              <button onclick="previewColorPreset('crimson-dark')" class="p-3 rounded-xl bg-[#0d0709] border border-[#f43f5e]/50 flex items-center gap-2.5 hover:scale-[1.02] transition">
+                <span class="w-6 h-6 rounded-full bg-[#f43f5e] shrink-0"></span>
+                <span class="font-bold text-white">الداكن والقرمزي</span>
+              </button>
+              <button onclick="previewColorPreset('navy-emerald')" class="p-3 rounded-xl bg-[#061018] border border-[#10b981]/50 flex items-center gap-2.5 hover:scale-[1.02] transition">
+                <span class="w-6 h-6 rounded-full bg-[#10b981] shrink-0"></span>
+                <span class="font-bold text-white">الكحلي والزمردي</span>
+              </button>
+              <button onclick="previewColorPreset('neon-purple')" class="p-3 rounded-xl bg-[#0b0716] border border-[#a855f7]/50 flex items-center gap-2.5 hover:scale-[1.02] transition">
+                <span class="w-6 h-6 rounded-full bg-[#a855f7] shrink-0"></span>
+                <span class="font-bold text-white">البنفسجي الفاخر</span>
+              </button>
+              <button onclick="previewColorPreset('modern-light')" class="p-3 rounded-xl bg-[#f1f5f9] border border-[#0284c7]/50 flex items-center gap-2.5 hover:scale-[1.02] transition">
+                <span class="w-6 h-6 rounded-full bg-[#0284c7] shrink-0"></span>
+                <span class="font-bold text-slate-900">الفاتح العصري</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- منتقي الألوان والخطوط -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="glass-card p-5 rounded-2xl space-y-4">
+              <h3 class="text-base font-black text-primary-custom">تخصيص الألوان (CSS Variables)</h3>
+              <div class="grid grid-cols-2 gap-3">
+                <label class="flex items-center justify-between bg-white/5 p-2.5 rounded-xl">
+                  <span>الخلفية الرئيسية</span>
+                  <input type="color" id="cfg-bg-main" onchange="updateCustomColors()" class="w-8 h-8 rounded cursor-pointer bg-transparent" />
+                </label>
+                <label class="flex items-center justify-between bg-white/5 p-2.5 rounded-xl">
+                  <span>اللون الأساسي</span>
+                  <input type="color" id="cfg-primary" onchange="updateCustomColors()" class="w-8 h-8 rounded cursor-pointer bg-transparent" />
+                </label>
+                <label class="flex items-center justify-between bg-white/5 p-2.5 rounded-xl">
+                  <span>النص الرئيسي</span>
+                  <input type="color" id="cfg-text-main" onchange="updateCustomColors()" class="w-8 h-8 rounded cursor-pointer bg-transparent" />
+                </label>
+                <label class="flex items-center justify-between bg-white/5 p-2.5 rounded-xl">
+                  <span>النص الفرعي</span>
+                  <input type="color" id="cfg-text-sub" onchange="updateCustomColors()" class="w-8 h-8 rounded cursor-pointer bg-transparent" />
+                </label>
+              </div>
+            </div>
+
+            <div class="glass-card p-5 rounded-2xl space-y-4">
+              <h3 class="text-base font-black text-primary-custom">نوع وحجم الخط العربي</h3>
+              <div class="space-y-3">
+                <div>
+                  <label class="block text-sub-custom mb-1">نوع الخط:</label>
+                  <select id="cfg-font-family" onchange="updateTypography()" class="w-full bg-black/50 border border-white/15 rounded-xl p-2.5 text-white">
+                    <option value="'Cairo', sans-serif">Cairo (كايرو)</option>
+                    <option value="'IBM Plex Sans Arabic', sans-serif">IBM Plex Sans Arabic</option>
+                    <option value="'Tajawal', sans-serif">Tajawal (تجوال)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sub-custom mb-1">مقياس حجم الخط:</label>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button onclick="setFontScale(0.92)" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold">صغير</button>
+                    <button onclick="setFontScale(1)" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold">متوسط</button>
+                    <button onclick="setFontScale(1.12)" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold">كبير</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- التبويب 3: استوديو البث ومختبر الصيغ -->
+        <div id="tab-stream" class="admin-tab-content hidden space-y-6">
+          <div class="glass-card p-5 rounded-2xl border-2 border-yellow-500/30">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-base font-black text-primary-custom">🧪 شاشة معاينة واختبار روابط القنوات (قبل النشر)</h3>
+                <p class="text-sub-custom">يدعم: M3U, M3U8, TS, MP4, MKV, MOV, AVI, WEBM, MPD, MP3, AAC, OGG, FLV, M4V, ISM, HLS, DASH, RTMP, RTSP, SRT, UDP, RTP, HTTP, HTTPS</p>
+              </div>
+              <span id="tester-format-badge" class="px-3 py-1 rounded-full bg-white/10 font-mono text-yellow-400">جاهز للاختبار</span>
+            </div>
+
+            <div class="w-full max-w-2xl mx-auto bg-black rounded-xl overflow-hidden border border-white/15 aspect-video mb-4 relative">
+              <video id="tester-video" class="w-full h-full object-contain" controls playsinline></video>
+              <iframe id="tester-iframe" class="hidden w-full h-full border-0" allowfullscreen></iframe>
+              <div id="tester-protocol-notice" class="hidden absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-4 text-center">
+                <span class="text-3xl mb-2">⚠️</span>
+                <p id="tester-notice-text" class="text-yellow-300 max-w-md leading-relaxed"></p>
+              </div>
+            </div>
+
+            <div class="max-w-2xl mx-auto space-y-3">
+              <label class="block font-bold text-white">ضع رابط القناة أو البث هنا لتجربته:</label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="tester-url-input" dir="ltr" placeholder="https://example.com/live/stream.m3u8 أو MP4 / MPD / TS / YouTube..." class="flex-1 bg-black/60 border border-white/20 rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-yellow-500 focus:outline-none" />
+                <button onclick="testChannelStream()" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold shrink-0">▶️ تجربة</button>
+                <button onclick="publishTestedStreamToSite()" class="btn-primary px-5 py-2.5 rounded-xl shrink-0">🚀 نشر للموقع</button>
+              </div>
+              <div id="m3u-playlist-box" class="hidden bg-black/50 p-3 rounded-xl border border-white/10 max-h-40 overflow-y-auto space-y-1.5">
+                <p class="font-bold text-primary-custom mb-1">قائمة القنوات من ملف M3U:</p>
+                <div id="m3u-channels-list" class="space-y-1"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="glass-card p-5 rounded-2xl space-y-3">
+              <h3 class="text-base font-black text-primary-custom">إعدادات البث الرئيسي</h3>
+              <div>
+                <label class="block text-sub-custom mb-1">عنوان البث:</label>
+                <input type="text" id="cfg-stream-title" oninput="liveUpdateStreamMeta()" class="w-full bg-black/50 border border-white/15 rounded-xl p-2.5 text-white" />
+              </div>
+              <div>
+                <label class="block text-sub-custom mb-1">رابط البث الحالي:</label>
+                <div class="flex gap-2">
+                  <input type="text" id="cfg-stream-url" dir="ltr" class="flex-1 bg-black/50 border border-white/15 rounded-xl p-2.5 text-white font-mono" />
+                  <button onclick="applyMainStream()" class="btn-primary px-4 rounded-xl">تحديث</button>
+                </div>
+              </div>
+              <div class="flex gap-2 pt-1">
+                <button onclick="toggleStreamLiveStatus(true)" class="flex-1 py-2 rounded-xl bg-red-600/20 border border-red-500/40 text-red-300 font-bold">🔴 مباشر الآن</button>
+                <button onclick="toggleStreamLiveStatus(false)" class="flex-1 py-2 rounded-xl bg-amber-600/20 border border-amber-500/40 text-amber-300 font-bold">⏸️ وضع الاستعداد</button>
+              </div>
+            </div>
+
+            <div class="glass-card p-5 rounded-2xl space-y-3">
+              <h3 class="text-base font-black text-primary-custom">أبعاد شاشة العرض</h3>
+              <div class="grid grid-cols-4 gap-2">
+                <button onclick="setPlayerAspect('aspect-16-9')" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold">16:9</button>
+                <button onclick="setPlayerAspect('aspect-9-16')" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold">9:16</button>
+                <button onclick="setPlayerAspect('aspect-4-3')" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold">4:3</button>
+                <button onclick="setPlayerAspect('aspect-custom')" class="py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold">مخصص</button>
+              </div>
+              <div>
+                <label class="flex justify-between text-sub-custom mb-1">
+                  <span>الارتفاع (px):</span>
+                  <span id="val-player-height">460px</span>
+                </label>
+                <input type="range" id="cfg-player-height" min="240" max="780" value="460" oninput="updatePlayerDimensions()" class="w-full" />
+              </div>
+              <div>
+                <label class="flex justify-between text-sub-custom mb-1">
+                  <span>استدارة الحواف (px):</span>
+                  <span id="val-player-radius">20px</span>
+                </label>
+                <input type="range" id="cfg-player-radius" min="0" max="40" value="20" oninput="updatePlayerDimensions()" class="w-full" />
+              </div>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="cfg-player-frame" checked onchange="updatePlayerDimensions()" />
+                <span>إظهار الإطار المتوهج</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- التبويب 4: الهوية والشعارات و PWA -->
+        <div id="tab-branding" class="admin-tab-content hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="glass-card p-5 rounded-2xl space-y-3">
+              <h3 class="text-base font-black text-primary-custom">شعار الموقع</h3>
+              <input type="text" id="cfg-logo-url" dir="ltr" oninput="updateBranding()" placeholder="رابط الشعار المباشر" class="w-full bg-black/50 border border-white/15 rounded-xl p-2.5 text-white font-mono" />
+              <input type="file" accept="image/*" onchange="handleLogoUpload(event, 'logo')" class="w-full bg-black/50 border border-white/15 rounded-xl p-2 text-white" />
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-sub-custom mb-1">حجم الشعار (px):</label>
+                  <input type="number" id="cfg-logo-size" value="44" min="24" max="96" oninput="updateBranding()" class="w-full bg-black/50 border border-white/15 rounded-xl p-2 text-white" />
+                </div>
+                <div>
+                  <label class="block text-sub-custom mb-1">شكل الشعار:</label>
+                  <select id="cfg-logo-shape" onchange="updateBranding()" class="w-full bg-black/50 border border-white/15 rounded-xl p-2 text-white">
+                    <option value="rounded-xl">مربع بحواف ناعمة</option>
+                    <option value="rounded-full">دائري</option>
+                    <option value="rounded-none">حر</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-card p-5 rounded-2xl space-y-3">
+              <h3 class="text-base font-black text-primary-custom">اسم الموقع و PWA و SEO</h3>
+              <input type="text" id="cfg-site-title" oninput="updateBranding()" placeholder="عنوان الصفحة" class="w-full bg-black/50 border border-white/15 rounded-xl p-2.5 text-white" />
+              <label class="block text-sub-custom">أيقونة الجوال (Apple Touch Icon):</label>
+              <input type="file" accept="image/*" onchange="handleLogoUpload(event, 'pwa')" class="w-full bg-black/50 border border-white/15 rounded-xl p-2 text-white" />
+              <textarea id="cfg-meta-desc" rows="2" oninput="updateBranding()" placeholder="الوصف التعريفي للموقع" class="w-full bg-black/50 border border-white/15 rounded-xl p-2.5 text-white"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- التبويب 5: الهيدر والهيرو والأزرار -->
+        <div id="tab-layout" class="admin-tab-content hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="glass-card p-5 rounded-2xl space-y-3">
+              <h3 class="text-base font-black text-primary-custom">الهيدر وزر الهيدر</h3>
+              <input type="text" id="cfg-header-name" oninput="updateLayoutSettings()" placeholder="اسم الموقع في الهيدر" class="w-full bg-black/50 border border-white/15 rounded-xl p-2.5 text-white" />
+              <div class="p-3 rounded-xl bg-white/5 space-y-2">
+                <label class="block font-bold text-yellow-400">زر الهيدر والرابط الذي يفتحه:</label>
+                <input type="text" id="cfg-header-btn-text" oninput="updateLayoutSettings()" placeholder="نص الزر" class="w-full bg-black/60 border border-white/15 rounded-lg p-2 text-white" />
+                <input type="text" id="cfg-header-btn-url" dir="ltr" oninput="updateLayoutSettings()" placeholder="https://almoghani.net/live" class="w-full bg-black/60 border border-white/15 rounded-lg p-2 text-sky-300 font-mono" />
+              </div>
+              <div class="flex gap-4">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" id="cfg-header-sticky" checked onchange="updateLayoutSettings()" />
+                  <span>تثبيت الهيدر</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" id="cfg-header-show-btn" checked onchange="updateLayoutSettings()" />
+                  <span>إظهار زر الهيدر</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="glass-card p-5 rounded-2xl space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-primary-custom">قسم الهيرو</h3>
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" id="cfg-hero-enabled" checked onchange="updateLayoutSettings()" />
+                  <span>تفعيل</span>
+                </label>
+              </div>
+              <input type="text" id="cfg-hero-title" oninput="updateLayoutSettings()" placeholder="عنوان الهيرو" class="w-full bg-black/50 border border-white/15 rounded-xl p-2 text-white" />
+              <textarea id="cfg-hero-desc" rows="2" oninput="updateLayoutSettings()" placeholder="وصف الهيرو" class="w-full bg-black/50 border border-white/15 rounded-xl p-2 text-white"></textarea>
+              <div class="p-3 rounded-xl bg-white/5 space-y-2">
+                <label class="block font-bold text-yellow-400">زر الهيرو والرابط الذي يفتحه:</label>
+                <input type="text" id="cfg-hero-btn-text" oninput="updateLayoutSettings()" placeholder="نص الزر" class="w-full bg-black/60 border border-white/15 rounded-lg p-2 text-white" />
+                <input type="text" id="cfg-hero-btn-url" dir="ltr" oninput="updateLayoutSettings()" placeholder="#sections-wrapper" class="w-full bg-black/60 border border-white/15 rounded-lg p-2 text-sky-300 font-mono" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- التبويب 6: الشريط المتحرك والتنبيهات -->
+        <div id="tab-ticker" class="admin-tab-content hidden space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="glass-card p-5 rounded-2xl space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-black text-primary-custom">الشريط المتحرك</h3>
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" id="cfg-ticker-enabled" checked onchange="updateTickerSettings()" />
+                  <span>تفعيل</span>
+                </label>
+              </div>
+              <textarea id="cfg-ticker-text" rows="2" oninput="updateTickerSettings()" class="w-full bg-black/50 border border-white/15 rounded-xl p-2.5 text-white"></textarea>
+              <div class="grid grid-cols-2 gap-3">
+                <select id="cfg-ticker-pos" onchange="updateTickerSettings()" class="bg-black/50 border border-white/15 rounded-xl p-2 text-white">
+                  <option value="bottom">أسفل الهيدر</option>
+                  <option value="top">أعلى الهيدر</option>
+                </select>
+                <select id="cfg-ticker-speed" onchange="updateTickerSettings()" class="bg-black/50 border border-white/15 rounded-xl p-2 text-white">
+                  <option value="34s">بطيء</option>
+                  <option value="24s">متوسط</option>
+                  <option value="13s">سريع</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="glass-card p-5 rounded-2xl space-y-3">
+              <h3 class="text-base font-black text-primary-custom">التنبيه المنبثق ووضع الصيانة</h3>
+              <label class="flex items-center gap-2 font-bold text-yellow-400 cursor-pointer">
+                <input type="checkbox" id="cfg-popup-enabled" onchange="updateEngagementSettings()" />
+                <span>تفعيل نافذة ترحيب منبثقة للزوار</span>
+              </label>
+              <input type="text" id="cfg-popup-title" oninput="updateEngagementSettings()" placeholder="عنوان النافذة" class="w-full bg-black/50 border border-white/15 rounded-xl p-2 text-white" />
+              <input type="text" id="cfg-popup-text" oninput="updateEngagementSettings()" placeholder="نص النافذة" class="w-full bg-black/50 border border-white/15 rounded-xl p-2 text-white" />
+              <label class="flex items-center gap-2 font-bold text-rose-400 cursor-pointer pt-2">
+                <input type="checkbox" id="cfg-maintenance-enabled" onchange="updateEngagementSettings()" />
+                <span>تفعيل وضع الصيانة / التجهيز</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- التبويب 7: النشر والمشاركة والنسخ الاحتياطي -->
+        <div id="tab-publish" class="admin-tab-content hidden space-y-6">
+          <div class="glass-card p-5 rounded-2xl space-y-4 border-2 border-emerald-500/30">
+            <h3 class="text-base font-black text-emerald-400">🚀 نشر التعديلات ومشاركتها مع الأصدقاء والزوار</h3>
+            <p class="text-sub-custom leading-relaxed">
+              تعديلاتك تُحفظ فوراً في متصفحك، ولكي تظهر لأصدقائك عند فتح الرابط، يمكنك استخدام <strong>رابط المشاركة المباشر</strong> أو تحميل ملف <strong>index.html</strong> المدمج بالتعديلات الحالية أو ملف <strong>site-config.json</strong>.
+            </p>
+            <div class="flex flex-wrap gap-3">
+              <button onclick="copyShareableUrl()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold">
+                🔗 نسخ رابط مباشر بالتعديلات
+              </button>
+              <button onclick="downloadStandaloneHtmlWithConfig()" class="btn-primary px-4 py-2.5 rounded-xl">
+                📦 تحميل index.html كامل بالتعديلات
+              </button>
+              <button onclick="downloadSiteConfigJson()" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold">
+                📄 تحميل site-config.json
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="glass-card p-5 rounded-2xl space-y-3">
+              <h3 class="text-base font-black text-primary-custom">تغيير رمز المرور (PIN)</h3>
+              <div class="flex gap-2">
+                <input type="text" id="cfg-new-pin" maxlength="12" placeholder="رمز المرور الجديد" class="flex-1 bg-black/50 border border-white/15 rounded-xl p-2.5 text-white" />
+                <button onclick="changeAdminPin()" class="btn-primary px-4 rounded-xl">تحديث</button>
+              </div>
+            </div>
+
+            <div class="glass-card p-5 rounded-2xl space-y-3">
+              <h3 class="text-base font-black text-primary-custom">استيراد / تصدير / استعادة</h3>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="exportSettingsJSON()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold">⬇️ تصدير JSON</button>
+                <label class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold cursor-pointer">
+                  ⬆️ استيراد JSON
+                  <input type="file" accept=".json" onchange="importSettingsJSON(event)" class="hidden" />
+                </label>
+                <button onclick="resetFactorySettings()" class="px-3.5 py-2 rounded-xl bg-rose-600/30 text-rose-300 hover:bg-rose-600 font-bold">↺ استعادة الافتراضي</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- السكربت البرمجي الكامل -->
+  <!-- ========================================================= -->
+  <script>
+    const STORAGE_KEY = 'almoghani_net_state_v2';
+
+    // الأقسام الـ 6 الأساسية المحددة مسبقاً
+    const SIX_DEFAULT_SECTIONS = [
+      {
+        id: 'sec-1',
+        icon: '🌐',
+        title: 'ALMOGHANI NET',
+        desc: 'البوابة الرئيسية لموقع المغني almoghani.net.',
+        url: 'https://almoghani.net',
+        target: '_blank'
+      },
+      {
+        id: 'sec-2',
+        icon: '📡',
+        title: 'ALMOGHANI LIVE',
+        desc: 'الدخول المباشر إلى صفحة البث الحي almoghani.net/live.',
+        url: 'https://almoghani.net/live',
+        target: '_blank'
+      },
+      {
+        id: 'sec-3',
+        icon: '🖥️',
+        title: 'مشاركة الشاشه 1',
+        desc: 'غرفة مشاركة الشاشة الأولى عبر almoghani.net/bth.',
+        url: 'https://almoghani.net/bth',
+        target: '_blank'
+      },
+      {
+        id: 'sec-4',
+        icon: '🎛️',
+        title: 'مشاركة الشاشة 2',
+        desc: 'غرفة التحكم ومشاركة الشاشة الثانية.',
+        url: 'https://almoghani-live-control.lovable.app',
+        target: '_blank'
+      },
+      {
+        id: 'sec-5',
+        icon: '📺',
+        title: 'مشاركة الشاشة 3',
+        desc: 'غرفة مشاركة الشاشة الثالثة المباشرة.',
+        url: 'https://almoghani.lovable.app',
+        target: '_blank'
+      },
+      {
+        id: 'sec-6',
+        icon: '🎙️',
+        title: 'تغير الصوت',
+        desc: 'أداة تغيير والتحكم بالصوت عبر almoghani.net/mic.',
+        url: 'https://almoghani.net/mic',
+        target: '_blank'
+      }
+    ];
+
+    const DEFAULT_CONFIG = {
+      pin: '1234',
+      template: 'tpl-cinema',
+      colors: {
+        bgMain: '#07090f',
+        bgCard: 'rgba(17, 21, 34, 0.82)',
+        primary: '#d4af37',
+        primaryHover: '#f3d06b',
+        primaryContrast: '#090b10',
+        borderGlow: 'rgba(212, 175, 55, 0.34)',
+        textMain: '#f8fafc',
+        textSub: '#94a3b8'
+      },
+      typography: {
+        fontFamily: "'Cairo', sans-serif",
+        fontScale: 1
+      },
+      branding: {
+        siteTitle: 'ALMOGHANI NET | almoghani.net - البث والمنصة التفاعلية',
+        metaDesc: 'المنصة الرسمية للبث المباشر ومشاركة الشاشة وتغيير الصوت - almoghani.net',
+        logoUrl: '',
+        logoSize: 44,
+        logoShape: 'rounded-xl',
+        pwaIcon: ''
+      },
+      header: {
+        siteName: 'ALMOGHANI NET',
+        btnText: 'ALMOGHANI LIVE',
+        btnUrl: 'https://almoghani.net/live',
+        sticky: true,
+        showBtn: true
+      },
+      hero: {
+        enabled: true,
+        title: 'مرحباً بكم في منصة ALMOGHANI NET',
+        desc: 'وصول سريع ومباشر إلى البث الحي، غرف مشاركة الشاشة، وأدوات الصوت عبر almoghani.net.',
+        btnText: 'استعراض الأقسام',
+        btnUrl: '#sections-wrapper'
+      },
+      stream: {
+        title: 'البث المباشر الرئيسي — almoghani.net',
+        type: 'url',
+        url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+        isLive: true,
+        muted: false,
+        controls: true,
+        aspect: 'aspect-16-9',
+        height: 460,
+        radius: 20,
+        hasFrame: true,
+        offlineTitle: 'البث متوقف حالياً',
+        offlineImg: ''
+      },
+      ticker: {
+        enabled: true,
+        text: 'أهلاً بكم في ALMOGHANI NET (almoghani.net) ✦ بث مباشر ومشاركة شاشة وتغيير صوت ✦ شارك الرابط مع أصدقائك',
+        pos: 'bottom',
+        speed: '24s'
+      },
+      engagement: {
+        popupEnabled: false,
+        popupTitle: 'مرحباً بك في almoghani.net',
+        popupText: 'جميع أقسام البث ومشاركة الشاشة وتغيير الصوت متاحة الآن.',
+        popupUrl: 'https://almoghani.net',
+        maintenanceEnabled: false,
+        maintDesc: 'نعمل حالياً على تجهيز البث المباشر على almoghani.net. سنعود إليكم قريباً.'
+      },
+      sections: JSON.parse(JSON.stringify(SIX_DEFAULT_SECTIONS)),
+      banners: [],
+      socials: [
+        { id: 'soc-1', name: 'ALMOGHANI NET', icon: '🌐', url: 'https://almoghani.net' },
+        { id: 'soc-2', name: 'ALMOGHANI LIVE', icon: '📡', url: 'https://almoghani.net/live' },
+        { id: 'soc-3', name: 'تغير الصوت', icon: '🎙️', url: 'https://almoghani.net/mic' }
+      ]
+    };
+
+    // قراءة الإعدادات من الرابط المشترك إن وجد، ثم localStorage، وإلا الافتراضي (الذي يحوي الأقسام الـ 6)
+    function loadInitialConfig() {
+      try {
+        const hash = window.location.hash || '';
+        if (hash.startsWith('#state=')) {
+          const encoded = decodeURIComponent(hash.slice(7));
+          const jsonStr = decodeURIComponent(escape(atob(encoded)));
+          const parsedFromHash = JSON.parse(jsonStr);
+          if (parsedFromHash && Array.isArray(parsedFromHash.sections)) {
+            return { ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)), ...parsedFromHash };
+          }
+        }
+      } catch (e) {
+        console.warn('Invalid share hash ignored:', e);
+      }
+
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          return {
+            ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
+            ...parsed,
+            sections: Array.isArray(parsed.sections) && parsed.sections.length > 0
+              ? parsed.sections
+              : JSON.parse(JSON.stringify(SIX_DEFAULT_SECTIONS))
+          };
+        }
+      } catch (e) {
+        console.warn('localStorage read error:', e);
+      }
+
+      return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+    }
+
+    let config = loadInitialConfig();
+    let savedColorsSnapshot = null;
+    let savedTemplateSnapshot = null;
+    let mainHls = null;
+    let testerHls = null;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyAllConfigToUI();
+      populateAdminInputs();
+      if (config.engagement.popupEnabled && !config.engagement.maintenanceEnabled) {
+        setTimeout(() => {
+          document.getElementById('visitor-popup').classList.remove('hidden');
+        }, 900);
+      }
+    });
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'toast-msg';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    function saveAllSettings() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      savedColorsSnapshot = null;
+      savedTemplateSnapshot = null;
+      document.getElementById('color-confirm-bar').classList.add('hidden');
+      document.getElementById('template-preview-actions').classList.add('hidden');
+      showToast('✅ تم حفظ وتطبيق جميع التعديلات بنجاح!');
+    }
+
+    // =========================================================
+    // تشغيل رابط أي قسم مباشرة داخل شاشة الصفحة الرئيسية
+    // =========================================================
+    function playSectionInMainScreen(idx) {
+      const sec = config.sections[idx];
+      if (!sec || !sec.url) return;
+
+      config.stream.isLive = true;
+      config.stream.title = `${sec.icon || '📡'} ${sec.title} — almoghani.net`;
+      config.stream.url = sec.url;
+
+      document.getElementById('stream-current-title').textContent = config.stream.title;
+      document.getElementById('offline-screen').classList.add('hidden');
+      document.getElementById('live-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span> مباشر الآن`;
+
+      const cfgStreamUrl = document.getElementById('cfg-stream-url');
+      const cfgStreamTitle = document.getElementById('cfg-stream-title');
+      if (cfgStreamUrl) cfgStreamUrl.value = sec.url;
+      if (cfgStreamTitle) cfgStreamTitle.value = config.stream.title;
+
+      loadStreamIntoPlayer(
+        sec.url,
+        document.getElementById('main-video-player'),
+        document.getElementById('main-iframe-player'),
+        true
+      );
+
+      const streamSection = document.getElementById('stream-section');
+      if (streamSection) {
+        streamSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      showToast(`▶️ يتم الآن تشغيل "${sec.title}" داخل شاشة الموقع`);
+    }
+
+    // =========================================================
+    // عرض وإدارة الأقسام (الـ 6 أقسام + الإضافات)
+    // =========================================================
+    function renderSections() {
+      const grid = document.getElementById('sections-grid');
+      const adminList = document.getElementById('admin-sections-list');
+      const badge = document.getElementById('sections-count-badge');
+      grid.innerHTML = '';
+      adminList.innerHTML = '';
+
+      const visibleCount = config.sections.filter(s => !s.hidden).length;
+      badge.textContent = `${visibleCount} أقسام`;
+
+      config.sections.forEach((sec, idx) => {
+        if (!sec.hidden) {
+          const card = document.createElement('div');
+          card.onclick = () => playSectionInMainScreen(idx);
+          card.className = 'glass-card p-6 rounded-2xl flex flex-col justify-between group hover:-translate-y-1 cursor-pointer';
+          card.innerHTML = `
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <div class="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-2xl">
+                  ${sec.icon || '🔗'}
+                </div>
+                <span class="text-[11px] px-2.5 py-1 rounded-full bg-white/5 text-sub-custom">تشغيل في الصفحة</span>
+              </div>
+              <h3 class="text-lg font-extrabold text-primary-custom mb-1.5 group-hover:underline">${sec.title}</h3>
+              <p class="text-xs text-sub-custom leading-relaxed mb-4">${sec.desc || ''}</p>
+            </div>
+            <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+              <span class="text-[11px] font-mono text-sky-300 truncate flex-1" dir="ltr">${sec.url}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="event.stopPropagation(); playSectionInMainScreen(${idx})" class="btn-primary px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-1">
+                  <span>▶️</span>
+                  <span>تشغيل هنا</span>
+                </button>
+                <a href="${sec.url || '#'}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" title="فتح في نافذة خارجية" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-white">
+                  ↗
+                </a>
+              </div>
+            </div>
+          `;
+          grid.appendChild(card);
+        }
+
+        // عنصر التحكم في لوحة الإدارة (مع حقل تعديل الرابط تحته مباشرة)
+        const row = document.createElement('div');
+        row.className = `p-3.5 rounded-2xl border ${sec.hidden ? 'bg-black/25 border-white/5 opacity-65' : 'bg-black/45 border-white/10'} space-y-2.5`;
+        row.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+              <input type="text" value="${sec.icon || '🔗'}" onchange="updateSectionField(${idx}, 'icon', this.value)" class="w-12 text-center bg-black/60 border border-white/15 rounded-lg p-1.5 text-white" />
+              <input type="text" value="${sec.title}" onchange="updateSectionField(${idx}, 'title', this.value)" class="flex-1 bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 font-bold text-white" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="moveSection(${idx}, -1)" title="للأعلى" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20">⬆️</button>
+              <button onclick="moveSection(${idx}, 1)" title="للأسفل" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20">⬇️</button>
+              <button onclick="toggleSectionHidden(${idx})" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 font-bold">${sec.hidden ? 'إظهار' : 'إخفاء'}</button>
+              <button onclick="deleteSection(${idx})" class="px-2.5 py-1.5 rounded-lg bg-rose-600/30 text-rose-300 hover:bg-rose-600 font-bold">حذف</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input type="text" dir="ltr" value="${sec.url}" onchange="updateSectionField(${idx}, 'url', this.value)" placeholder="الرابط عند الضغط" class="sm:col-span-2 bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 text-sky-300 font-mono" />
+            <select onchange="updateSectionField(${idx}, 'target', this.value)" class="bg-black/60 border border-white/15 rounded-lg px-2 py-1.5 text-white">
+              <option value="_self" ${sec.target !== '_blank' ? 'selected' : ''}>تشغيل في شاشة الصفحة</option>
+              <option value="_blank" ${sec.target === '_blank' ? 'selected' : ''}>تضمين + زر خارجي</option>
+            </select>
+          </div>
+        `;
+        adminList.appendChild(row);
+      });
+    }
+
+    function addSectionItem() {
+      const icon = document.getElementById('new-sec-icon').value.trim() || '🔗';
+      const title = document.getElementById('new-sec-title').value.trim();
+      const desc = document.getElementById('new-sec-desc').value.trim();
+      const url = document.getElementById('new-sec-url').value.trim() || 'https://almoghani.net';
+      const target = document.getElementById('new-sec-target').value;
+      if (!title) return showToast('⚠️ اكتب اسم القسم أولاً');
+      config.sections.push({
+        id: 'sec-' + Date.now(),
+        icon,
+        title,
+        desc: desc || `الانتقال إلى ${title}`,
+        url,
+        target,
+        hidden: false
+      });
+      document.getElementById('new-sec-icon').value = '';
+      document.getElementById('new-sec-title').value = '';
+      document.getElementById('new-sec-desc').value = '';
+      document.getElementById('new-sec-url').value = '';
+      renderSections();
+      showToast('✅ تم إضافة القسم وربطه بالرابط');
+    }
+
+    function updateSectionField(idx, field, val) {
+      config.sections[idx][field] = val;
+      renderSections();
+      showToast('🔗 تم تحديث بيانات القسم');
+    }
+
+    function moveSection(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= config.sections.length) return;
+      [config.sections[idx], config.sections[target]] = [config.sections[target], config.sections[idx]];
+      renderSections();
+    }
+
+    function toggleSectionHidden(idx) {
+      config.sections[idx].hidden = !config.sections[idx].hidden;
+      renderSections();
+    }
+
+    function deleteSection(idx) {
+      config.sections.splice(idx, 1);
+      renderSections();
+      showToast('🗑️ تم حذف القسم');
+    }
+
+    function restoreSixDefaultSections() {
+      config.sections = JSON.parse(JSON.stringify(SIX_DEFAULT_SECTIONS));
+      renderSections();
+      showToast('↺ تمت استعادة الأقسام الـ 6 الأساسية');
+    }
+
+    // =========================================================
+    // البنرات والتواصل
+    // =========================================================
+    function renderBanners() {
+      const zones = {
+        'top': document.getElementById('banners-top'),
+        'under-hero': document.getElementById('banners-under-hero'),
+        'under-stream': document.getElementById('banners-under-stream')
+      };
+      Object.values(zones).forEach(z => z.innerHTML = '');
+      const adminList = document.getElementById('admin-banners-list');
+      adminList.innerHTML = '';
+
+      config.banners.forEach((ban, idx) => {
+        const el = document.createElement('a');
+        el.href = ban.url || '#';
+        if (ban.url && ban.url.startsWith('http')) el.target = '_blank';
+        el.className = 'block glass-card rounded-2xl overflow-hidden hover:opacity-95 transition';
+        el.innerHTML = ban.img
+          ? `<img src="${ban.img}" alt="${ban.text}" class="w-full max-h-36 object-cover" />`
+          : `<div class="p-4 text-center font-bold text-sm text-primary-custom">${ban.text}</div>`;
+        if (zones[ban.pos]) zones[ban.pos].appendChild(el);
+
+        const row = document.createElement('div');
+        row.className = 'p-2.5 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between gap-2';
+        row.innerHTML = `<span class="truncate">${ban.text || 'بنر مصور'} <span class="text-sub-custom">(${ban.pos})</span></span><button onclick="deleteBanner(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-600/30 text-rose-300">حذف</button>`;
+        adminList.appendChild(row);
+      });
+    }
+
+    function addBannerItem() {
+      const text = document.getElementById('new-ban-text').value.trim();
+      const img = document.getElementById('new-ban-img').value.trim();
+      const url = document.getElementById('new-ban-url').value.trim() || '#';
+      const pos = document.getElementById('new-ban-pos').value;
+      if (!text && !img) return showToast('⚠️ أدخل نص البنر أو رابط الصورة');
+      config.banners.push({ id: 'ban-' + Date.now(), text, img, url, pos });
+      document.getElementById('new-ban-text').value = '';
+      document.getElementById('new-ban-img').value = '';
+      document.getElementById('new-ban-url').value = '';
+      renderBanners();
+      showToast('✅ تم إضافة البنر');
+    }
+
+    function deleteBanner(idx) {
+      config.banners.splice(idx, 1);
+      renderBanners();
+    }
+
+    function renderSocials() {
+      const hSoc = document.getElementById('header-socials');
+      const fSoc = document.getElementById('footer-socials');
+      const adminList = document.getElementById('admin-socials-list');
+      hSoc.innerHTML = '';
+      fSoc.innerHTML = '';
+      adminList.innerHTML = '';
+
+      config.socials.forEach((s, idx) => {
+        hSoc.innerHTML += `<a href="${s.url}" target="_blank" title="${s.name}" class="w-9 h-9 rounded-xl glass-card flex items-center justify-center text-sm hover:scale-110 transition">${s.icon}</a>`;
+        fSoc.innerHTML += `<a href="${s.url}" target="_blank" class="px-3.5 py-2 rounded-xl glass-card text-xs flex items-center gap-1.5 hover:border-yellow-500/50"><span>${s.icon}</span><span>${s.name}</span></a>`;
+
+        const row = document.createElement('div');
+        row.className = 'p-2.5 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between';
+        row.innerHTML = `<span>${s.icon} ${s.name} — <span class="text-sky-300 font-mono">${s.url}</span></span><button onclick="deleteSocial(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-600/30 text-rose-300">حذف</button>`;
+        adminList.appendChild(row);
+      });
+    }
+
+    function addSocialItem() {
+      const name = document.getElementById('new-soc-name').value.trim();
+      const icon = document.getElementById('new-soc-icon').value.trim() || '🔗';
+      const url = document.getElementById('new-soc-url').value.trim();
+      if (!name || !url) return showToast('⚠️ أدخل الاسم والرابط');
+      config.socials.push({ id: 'soc-' + Date.now(), name, icon, url });
+      document.getElementById('new-soc-name').value = '';
+      document.getElementById('new-soc-icon').value = '';
+      document.getElementById('new-soc-url').value = '';
+      renderSocials();
+    }
+
+    function deleteSocial(idx) {
+      config.socials.splice(idx, 1);
+      renderSocials();
+    }
+
+    // =========================================================
+    // محرك تشغيل البث واختبار الصيغ
+    // =========================================================
+    function loadStreamIntoPlayer(url, videoEl, iframeEl, isMain = false, noticeBox = null, noticeText = null, badgeEl = null) {
+      if (!url) return;
+      const cleanUrl = url.trim();
+      const lower = cleanUrl.toLowerCase();
+
+      if (noticeBox) noticeBox.classList.add('hidden');
+      iframeEl.classList.add('hidden');
+      iframeEl.src = '';
+      videoEl.classList.remove('hidden');
+
+      if (isMain && mainHls) { mainHls.destroy(); mainHls = null; }
+      if (!isMain && testerHls) { testerHls.destroy(); testerHls = null; }
+
+      let detectedFormat = 'STREAM';
+      const extMatch = lower.split('?')[0].match(/\.(m3u8|m3u|ts|mp4|mkv|mov|avi|webm|mpd|mp3|aac|ogg|flv|m4v|ism)$/);
+      if (extMatch) detectedFormat = extMatch[1].toUpperCase();
+      else if (lower.startsWith('rtmp://')) detectedFormat = 'RTMP';
+      else if (lower.startsWith('rtsp://')) detectedFormat = 'RTSP';
+      else if (lower.startsWith('srt://')) detectedFormat = 'SRT';
+      else if (lower.startsWith('udp://')) detectedFormat = 'UDP';
+      else if (lower.startsWith('rtp://')) detectedFormat = 'RTP';
+      else if (lower.includes('youtube.com') || lower.includes('youtu.be')) detectedFormat = 'YOUTUBE';
+      else if (lower.includes('kick.com')) detectedFormat = 'KICK';
+      else if (lower.includes('twitch.tv')) detectedFormat = 'TWITCH';
+
+      if (badgeEl) badgeEl.textContent = `الصيغة: ${detectedFormat}`;
+
+      if (['RTMP', 'RTSP', 'SRT', 'UDP', 'RTP'].includes(detectedFormat)) {
+        if (noticeBox && noticeText) {
+          noticeBox.classList.remove('hidden');
+          noticeText.innerHTML = `تم التعرف على بروتوكول <strong>${detectedFormat}</strong>.<br>متصفحات الويب لا تشغل ${detectedFormat} مباشرة بدون خادم تحويل (WebRTC/HLS Gateway)، ويمكن تشغيله عبر مشغل خارجي مثل VLC.`;
+        }
+        return;
+      }
+
+      if (detectedFormat === 'YOUTUBE') {
+        let vidId = '';
+        if (cleanUrl.includes('v=')) vidId = cleanUrl.split('v=')[1].split('&')[0];
+        else if (cleanUrl.includes('youtu.be/')) vidId = cleanUrl.split('youtu.be/')[1].split('?')[0];
+        else if (cleanUrl.includes('/live/')) vidId = cleanUrl.split('/live/')[1].split('?')[0];
+        videoEl.classList.add('hidden');
+        iframeEl.classList.remove('hidden');
+        iframeEl.src = `https://www.youtube.com/embed/${vidId}?autoplay=1`;
+        return;
+      }
+
+      if (detectedFormat === 'KICK') {
+        const channel = cleanUrl.split('kick.com/')[1]?.split('/')[0];
+        videoEl.classList.add('hidden');
+        iframeEl.classList.remove('hidden');
+        iframeEl.src = `https://player.kick.com/${channel}`;
+        return;
+      }
+
+      // إذا كان الرابط صفحة ويب أو تطبيق تفاعلي (مثل almoghani.net/live أو /bth أو /mic أو lovable.app) وليس ملف بث مباشر
+      const isDirectMediaFile = ['M3U8', 'M3U', 'TS', 'MP4', 'MKV', 'MOV', 'AVI', 'WEBM', 'MPD', 'MP3', 'AAC', 'OGG', 'FLV', 'M4V', 'ISM'].includes(detectedFormat)
+        || lower.includes('m3u8')
+        || lower.includes('.mp4')
+        || lower.includes('.mpd');
+
+      if (!isDirectMediaFile && (lower.startsWith('http://') || lower.startsWith('https://'))) {
+        videoEl.pause();
+        videoEl.removeAttribute('src');
+        videoEl.classList.add('hidden');
+        iframeEl.classList.remove('hidden');
+        iframeEl.src = cleanUrl;
+        if (badgeEl) badgeEl.textContent = 'الصيغة: تضمين مباشر (Web/Live)';
+        return;
+      }
+
+      if (detectedFormat === 'M3U' && !isMain) {
+        fetch(cleanUrl)
+          .then(r => r.text())
+          .then(text => {
+            const lines = text.split('\n');
+            const listBox = document.getElementById('m3u-playlist-box');
+            const listContainer = document.getElementById('m3u-channels-list');
+            listContainer.innerHTML = '';
+            let currentName = 'قناة بث';
+            lines.forEach(line => {
+              line = line.trim();
+              if (line.startsWith('#EXTINF:')) currentName = line.split(',')[1] || 'قناة بث';
+              else if (line.startsWith('http')) {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-right px-3 py-1.5 rounded-lg bg-white/5 hover:bg-yellow-500/20 text-xs flex justify-between items-center';
+                btn.innerHTML = `<span>${currentName}</span><span class="text-[10px] text-sky-400">تشغيل ◀</span>`;
+                btn.onclick = () => {
+                  document.getElementById('tester-url-input').value = line;
+                  testChannelStream();
+                };
+                listContainer.appendChild(btn);
+              }
+            });
+            listBox.classList.remove('hidden');
+          })
+          .catch(() => {
+            if (noticeBox && noticeText) {
+              noticeBox.classList.remove('hidden');
+              noticeText.textContent = 'تعذر جلب ملف M3U بسبب قيود CORS من المصدر، جرّب رابط M3U8 مباشر.';
+            }
+          });
+        return;
+      }
+
+      if (detectedFormat === 'M3U8' || lower.includes('m3u8')) {
+        if (window.Hls && Hls.isSupported()) {
+          const hls = new Hls();
+          hls.loadSource(cleanUrl);
+          hls.attachMedia(videoEl);
+          hls.on(Hls.Events.MANIFEST_PARSED, () => videoEl.play().catch(() => {}));
+          if (isMain) mainHls = hls; else testerHls = hls;
+        } else if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
+          videoEl.src = cleanUrl;
+          videoEl.play().catch(() => {});
+        }
+        return;
+      }
+
+      if ((detectedFormat === 'MPD' || detectedFormat === 'ISM') && window.dashjs) {
+        const player = dashjs.MediaPlayer().create();
+        player.initialize(videoEl, cleanUrl, true);
+        return;
+      }
+
+      if ((detectedFormat === 'TS' || detectedFormat === 'FLV') && window.mpegts && mpegts.getFeatureList().mseLivePlayback) {
+        const player = mpegts.createPlayer({ type: detectedFormat.toLowerCase(), url: cleanUrl });
+        player.attachMediaElement(videoEl);
+        player.load();
+        player.play().catch(() => {});
+        return;
+      }
+
+      videoEl.src = cleanUrl;
+      videoEl.play().catch(() => {});
+    }
+
+    function testChannelStream() {
+      const url = document.getElementById('tester-url-input').value.trim();
+      if (!url) return showToast('⚠️ ضع رابط القناة أولاً');
+      loadStreamIntoPlayer(
+        url,
+        document.getElementById('tester-video'),
+        document.getElementById('tester-iframe'),
+        false,
+        document.getElementById('tester-protocol-notice'),
+        document.getElementById('tester-notice-text'),
+        document.getElementById('tester-format-badge')
+      );
+      showToast('▶️ جاري اختبار البث في الشاشة المصغرة');
+    }
+
+    function publishTestedStreamToSite() {
+      const url = document.getElementById('tester-url-input').value.trim();
+      if (!url) return showToast('⚠️ ضع رابط القناة أولاً');
+      config.stream.url = url;
+      config.stream.isLive = true;
+      document.getElementById('cfg-stream-url').value = url;
+      applyAllConfigToUI();
+      saveAllSettings();
+      showToast('🚀 تم نشر القناة إلى الموقع');
+    }
+
+    // =========================================================
+    // القوالب والألوان والخطوط
+    // =========================================================
+    function previewTemplate(tplClass) {
+      if (!savedTemplateSnapshot) savedTemplateSnapshot = config.template;
+      config.template = tplClass;
+      applyAllConfigToUI();
+      document.getElementById('template-preview-actions').classList.remove('hidden');
+      showToast('👁️ معاينة التصميم نشطة');
+    }
+
+    function confirmTemplatePreview() {
+      savedTemplateSnapshot = null;
+      document.getElementById('template-preview-actions').classList.add('hidden');
+      saveAllSettings();
+    }
+
+    function cancelTemplatePreview() {
+      if (savedTemplateSnapshot) {
+        config.template = savedTemplateSnapshot;
+        savedTemplateSnapshot = null;
+        applyAllConfigToUI();
+      }
+      document.getElementById('template-preview-actions').classList.add('hidden');
+      showToast('↩️ تم إلغاء معاينة التصميم');
+    }
+
+    function applyAndSaveTemplate(tplClass) {
+      config.template = tplClass;
+      savedTemplateSnapshot = null;
+      document.getElementById('template-preview-actions').classList.add('hidden');
+      applyAllConfigToUI();
+      saveAllSettings();
+    }
+
+    const COLOR_PRESETS = {
+      'royal-gold': { bgMain: '#07090f', bgCard: 'rgba(17, 21, 34, 0.82)', primary: '#d4af37', primaryHover: '#f3d06b', primaryContrast: '#090b10', borderGlow: 'rgba(212, 175, 55, 0.34)', textMain: '#f8fafc', textSub: '#94a3b8' },
+      'crimson-dark': { bgMain: '#0d0709', bgCard: 'rgba(28, 14, 19, 0.84)', primary: '#f43f5e', primaryHover: '#fb7185', primaryContrast: '#ffffff', borderGlow: 'rgba(244, 63, 94, 0.36)', textMain: '#fff1f2', textSub: '#fda4af' },
+      'navy-emerald': { bgMain: '#061018', bgCard: 'rgba(12, 29, 41, 0.84)', primary: '#10b981', primaryHover: '#34d399', primaryContrast: '#05130e', borderGlow: 'rgba(16, 185, 129, 0.36)', textMain: '#ecfdf5', textSub: '#6ee7b7' },
+      'neon-purple': { bgMain: '#0b0716', bgCard: 'rgba(24, 16, 46, 0.84)', primary: '#a855f7', primaryHover: '#c084fc', primaryContrast: '#ffffff', borderGlow: 'rgba(168, 85, 247, 0.36)', textMain: '#faf5ff', textSub: '#d8b4fe' },
+      'modern-light': { bgMain: '#f1f5f9', bgCard: 'rgba(255, 255, 255, 0.92)', primary: '#0284c7', primaryHover: '#0369a1', primaryContrast: '#ffffff', borderGlow: 'rgba(2, 132, 199, 0.25)', textMain: '#0f172a', textSub: '#475569' }
+    };
+
+    function previewColorPreset(key) {
+      if (!savedColorsSnapshot) savedColorsSnapshot = JSON.parse(JSON.stringify(config.colors));
+      config.colors = JSON.parse(JSON.stringify(COLOR_PRESETS[key]));
+      applyAllConfigToUI();
+      populateAdminInputs();
+      document.getElementById('color-confirm-bar').classList.remove('hidden');
+      showToast('🎨 تمت معاينة اللون — اختر حفظ أو إلغاء');
+    }
+
+    function savePreviewedColor() {
+      savedColorsSnapshot = null;
+      document.getElementById('color-confirm-bar').classList.add('hidden');
+      saveAllSettings();
+    }
+
+    function cancelPreviewedColor() {
+      if (savedColorsSnapshot) {
+        config.colors = savedColorsSnapshot;
+        savedColorsSnapshot = null;
+        applyAllConfigToUI();
+        populateAdminInputs();
+      }
+      document.getElementById('color-confirm-bar').classList.add('hidden');
+      showToast('↩️ تم إلغاء تغيير اللون');
+    }
+
+    function updateCustomColors() {
+      config.colors.bgMain = document.getElementById('cfg-bg-main').value;
+      config.colors.primary = document.getElementById('cfg-primary').value;
+      config.colors.primaryHover = config.colors.primary;
+      config.colors.textMain = document.getElementById('cfg-text-main').value;
+      config.colors.textSub = document.getElementById('cfg-text-sub').value;
+      applyAllConfigToUI();
+    }
+
+    function updateTypography() {
+      config.typography.fontFamily = document.getElementById('cfg-font-family').value;
+      applyAllConfigToUI();
+    }
+
+    function setFontScale(scale) {
+      config.typography.fontScale = scale;
+      applyAllConfigToUI();
+      showToast('🔤 تم تحديث حجم الخط');
+    }
+
+    // =========================================================
+    // تحديثات الهوية، الهيدر، الهيرو، البث، والشريط المتحرك
+    // =========================================================
+    function liveUpdateStreamMeta() {
+      config.stream.title = document.getElementById('cfg-stream-title').value;
+      applyAllConfigToUI();
+    }
+
+    function applyMainStream() {
+      config.stream.url = document.getElementById('cfg-stream-url').value.trim();
+      applyAllConfigToUI();
+      showToast('📺 تم تحديث رابط البث');
+    }
+
+    function toggleStreamLiveStatus(isLive) {
+      config.stream.isLive = isLive;
+      applyAllConfigToUI();
+      showToast(isLive ? '🔴 تم تفعيل البث المباشر' : '⏸️ تم تفعيل وضع الاستعداد');
+    }
+
+    function setPlayerAspect(aspect) {
+      config.stream.aspect = aspect;
+      applyAllConfigToUI();
+    }
+
+    function updatePlayerDimensions() {
+      config.stream.height = document.getElementById('cfg-player-height').value;
+      config.stream.radius = document.getElementById('cfg-player-radius').value;
+      config.stream.hasFrame = document.getElementById('cfg-player-frame').checked;
+      document.getElementById('val-player-height').textContent = config.stream.height + 'px';
+      document.getElementById('val-player-radius').textContent = config.stream.radius + 'px';
+      applyAllConfigToUI();
+    }
+
+    function handleLogoUpload(event, target) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        if (target === 'logo') {
+          config.branding.logoUrl = e.target.result;
+          document.getElementById('cfg-logo-url').value = e.target.result;
+        } else {
+          config.branding.pwaIcon = e.target.result;
+        }
+        applyAllConfigToUI();
+        showToast('🖼️ تم تحديث الصورة');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updateBranding() {
+      config.branding.logoUrl = document.getElementById('cfg-logo-url').value;
+      config.branding.logoSize = document.getElementById('cfg-logo-size').value;
+      config.branding.logoShape = document.getElementById('cfg-logo-shape').value;
+      config.branding.siteTitle = document.getElementById('cfg-site-title').value;
+      config.branding.metaDesc = document.getElementById('cfg-meta-desc').value;
+      applyAllConfigToUI();
+    }
+
+    function updateLayoutSettings() {
+      config.header.siteName = document.getElementById('cfg-header-name').value;
+      config.header.btnText = document.getElementById('cfg-header-btn-text').value;
+      config.header.btnUrl = document.getElementById('cfg-header-btn-url').value;
+      config.header.sticky = document.getElementById('cfg-header-sticky').checked;
+      config.header.showBtn = document.getElementById('cfg-header-show-btn').checked;
+
+      config.hero.enabled = document.getElementById('cfg-hero-enabled').checked;
+      config.hero.title = document.getElementById('cfg-hero-title').value;
+      config.hero.desc = document.getElementById('cfg-hero-desc').value;
+      config.hero.btnText = document.getElementById('cfg-hero-btn-text').value;
+      config.hero.btnUrl = document.getElementById('cfg-hero-btn-url').value;
+      applyAllConfigToUI();
+    }
+
+    function updateTickerSettings() {
+      config.ticker.enabled = document.getElementById('cfg-ticker-enabled').checked;
+      config.ticker.text = document.getElementById('cfg-ticker-text').value;
+      config.ticker.pos = document.getElementById('cfg-ticker-pos').value;
+      config.ticker.speed = document.getElementById('cfg-ticker-speed').value;
+      applyAllConfigToUI();
+    }
+
+    function updateEngagementSettings() {
+      config.engagement.popupEnabled = document.getElementById('cfg-popup-enabled').checked;
+      config.engagement.popupTitle = document.getElementById('cfg-popup-title').value;
+      config.engagement.popupText = document.getElementById('cfg-popup-text').value;
+      config.engagement.maintenanceEnabled = document.getElementById('cfg-maintenance-enabled').checked;
+      applyAllConfigToUI();
+    }
+
+    // =========================================================
+    // النشر والمشاركة والنسخ الاحتياطي والأمان
+    // =========================================================
+    function buildShareableUrl() {
+      const jsonStr = JSON.stringify(config);
+      const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+      const baseUrl = window.location.href.split('#')[0];
+      return `${baseUrl}#state=${encodeURIComponent(b64)}`;
+    }
+
+    function copyShareableUrl() {
+      saveAllSettings();
+      const shareUrl = buildShareableUrl();
+      const tempInput = document.createElement('input');
+      tempInput.value = shareUrl;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('🔗 تم نسخ رابط المشاركة بالتعديلات الحالية! أرسله لأصدقائك.');
+      } catch {
+        showToast('🔗 الرابط جاهز في الشريط، انسخه يدوياً');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    function downloadSiteConfigJson() {
+      const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'site-config.json';
+      a.click();
+      showToast('📄 تم تحميل ملف site-config.json');
+    }
+
+    function downloadStandaloneHtmlWithConfig() {
+      const docClone = document.documentElement.cloneNode(true);
+      const serializedConfig = JSON.stringify(config).replace(/</g, '\\u003c');
+      const injectionScript = `<script id="baked-default-config">window.__BAKED_CONFIG__ = ${serializedConfig}; if (typeof config !== 'undefined') { config = Object.assign({}, config, window.__BAKED_CONFIG__); localStorage.setItem('${STORAGE_KEY}', JSON.stringify(config)); applyAllConfigToUI(); populateAdminInputs(); }<\/script>`;
+      const htmlString = '<!DOCTYPE html>\n' + docClone.outerHTML.replace('</body>', injectionScript + '\n</body>');
+      const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'index.html';
+      a.click();
+      showToast('📦 تم تحميل ملف index.html المدمج بكافة تعديلاتك!');
+    }
+
+    function openAdminModal() {
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('pin-input').focus(), 100);
+    }
+
+    function closePinModal() {
+      document.getElementById('pin-modal').classList.add('hidden');
+    }
+
+    function verifyPin() {
+      if (document.getElementById('pin-input').value === config.pin) {
+        closePinModal();
+        document.getElementById('admin-panel').classList.remove('hidden');
+        populateAdminInputs();
+        renderSections();
+      } else {
+        showToast('❌ رمز المرور غير صحيح');
+      }
+    }
+
+    document.getElementById('pin-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') verifyPin();
+    });
+
+    function closeAdminPanel() {
+      document.getElementById('admin-panel').classList.add('hidden');
+    }
+
+    function lockAdminPanel() {
+      closeAdminPanel();
+      openAdminModal();
+      showToast('🔒 تم قفل لوحة التحكم');
+    }
+
+    function switchTab(tabId, btnEl) {
+      document.querySelectorAll('.admin-tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(tabId).classList.remove('hidden');
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        btn.classList.remove('bg-yellow-500/20', 'text-primary-custom');
+        btn.classList.add('text-sub-custom');
+      });
+      if (btnEl) {
+        btnEl.classList.add('bg-yellow-500/20', 'text-primary-custom');
+        btnEl.classList.remove('text-sub-custom');
+      }
+    }
+
+    function populateAdminInputs() {
+      document.getElementById('cfg-bg-main').value = config.colors.bgMain;
+      document.getElementById('cfg-primary').value = config.colors.primary;
+      document.getElementById('cfg-text-main').value = config.colors.textMain;
+      document.getElementById('cfg-text-sub').value = config.colors.textSub;
+      document.getElementById('cfg-font-family').value = config.typography.fontFamily;
+
+      document.getElementById('cfg-stream-title').value = config.stream.title;
+      document.getElementById('cfg-stream-url').value = config.stream.url;
+      document.getElementById('cfg-player-height').value = config.stream.height;
+      document.getElementById('cfg-player-radius').value = config.stream.radius;
+      document.getElementById('cfg-player-frame').checked = config.stream.hasFrame;
+      document.getElementById('val-player-height').textContent = config.stream.height + 'px';
+      document.getElementById('val-player-radius').textContent = config.stream.radius + 'px';
+
+      document.getElementById('cfg-logo-url').value = config.branding.logoUrl;
+      document.getElementById('cfg-logo-size').value = config.branding.logoSize;
+      document.getElementById('cfg-logo-shape').value = config.branding.logoShape;
+      document.getElementById('cfg-site-title').value = config.branding.siteTitle;
+      document.getElementById('cfg-meta-desc').value = config.branding.metaDesc;
+
+      document.getElementById('cfg-header-name').value = config.header.siteName;
+      document.getElementById('cfg-header-btn-text').value = config.header.btnText;
+      document.getElementById('cfg-header-btn-url').value = config.header.btnUrl;
+      document.getElementById('cfg-header-sticky').checked = config.header.sticky;
+      document.getElementById('cfg-header-show-btn').checked = config.header.showBtn;
+
+      document.getElementById('cfg-hero-enabled').checked = config.hero.enabled;
+      document.getElementById('cfg-hero-title').value = config.hero.title;
+      document.getElementById('cfg-hero-desc').value = config.hero.desc;
+      document.getElementById('cfg-hero-btn-text').value = config.hero.btnText;
+      document.getElementById('cfg-hero-btn-url').value = config.hero.btnUrl;
+
+      document.getElementById('cfg-ticker-enabled').checked = config.ticker.enabled;
+      document.getElementById('cfg-ticker-text').value = config.ticker.text;
+      document.getElementById('cfg-ticker-pos').value = config.ticker.pos;
+      document.getElementById('cfg-ticker-speed').value = config.ticker.speed;
+
+      document.getElementById('cfg-popup-enabled').checked = config.engagement.popupEnabled;
+      document.getElementById('cfg-popup-title').value = config.engagement.popupTitle;
+      document.getElementById('cfg-popup-text').value = config.engagement.popupText;
+      document.getElementById('cfg-maintenance-enabled').checked = config.engagement.maintenanceEnabled;
+    }
+
+    function changeAdminPin() {
+      const newPin = document.getElementById('cfg-new-pin').value.trim();
+      if (newPin.length < 4) return showToast('⚠️ الرمز يجب أن يكون 4 خانات على الأقل');
+      config.pin = newPin;
+      saveAllSettings();
+      document.getElementById('cfg-new-pin').value = '';
+      showToast('🔐 تم تحديث رمز المرور');
+    }
+
+    function exportSettingsJSON() {
+      const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'almoghani-net-settings.json';
+      a.click();
+      showToast('⬇️ تم تصدير ملف JSON');
+    }
+
+    function importSettingsJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          config = { ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)), ...JSON.parse(e.target.result) };
+          applyAllConfigToUI();
+          populateAdminInputs();
+          saveAllSettings();
+          showToast('⬆️ تم استيراد الإعدادات وتطبيقها');
+        } catch {
+          showToast('❌ ملف JSON غير صالح');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetFactorySettings() {
+      localStorage.removeItem(STORAGE_KEY);
+      config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+      applyAllConfigToUI();
+      populateAdminInputs();
+      showToast('↺ تمت استعادة الإعدادات الافتراضية والأقسام الـ 6');
+    }
+
+    function closeVisitorPopup() {
+      document.getElementById('visitor-popup').classList.add('hidden');
+    }
+
+    function toggleFullscreenPlayer() {
+      const el = document.getElementById('main-player-wrapper');
+      if (!document.fullscreenElement) el.requestFullscreen().catch(() => {});
+      else document.exitFullscreen();
+    }
+  </script>
+</body>
+</html>
